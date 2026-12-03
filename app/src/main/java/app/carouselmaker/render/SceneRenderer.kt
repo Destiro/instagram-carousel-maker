@@ -39,9 +39,25 @@ class RenderCtx(
     /** Skip these items entirely. */
     val skipIds: Set<String> = emptySet(),
     val extras: RenderExtras? = null,
+    /**
+     * Screen pixels per canvas unit. When set (the editor), each photo is decoded at the size it is shown,
+     * rounded to a tier and capped at [maxDim], instead of always at [maxDim].
+     */
+    val pxPerUnit: Float? = null,
 ) {
     fun image(name: String): ImageBitmap? =
         if (blocking) images.getBlocking(project.id, name, maxDim) else images.get(project.id, name, maxDim)
+
+    /** Image for [item] drawn into [rect] (canvas units), sized for the current zoom when [pxPerUnit] is set. */
+    fun image(item: Item, rect: Rect): ImageBitmap? {
+        val name = item.media ?: return null
+        val ppu = pxPerUnit
+        if (blocking || ppu == null) return image(name)
+        val needed = ImageSizing.neededSourcePx(
+            rect.width, rect.height, ppu, item.mw, item.mh, item.cropL, item.cropT, item.cropR, item.cropB,
+        ) ?: return image(name)
+        return images.get(project.id, name, ImageSizing.tier(needed, maxDim))
+    }
 }
 
 /** Hooks for item types that need extra resources (stickers, text). */
@@ -110,7 +126,7 @@ private fun DrawScope.drawMedia(ctx: RenderCtx, item: Item, rect: Rect) {
         if (ctx.editing) drawPlaceholder(rect, p.radiusOf(item))
         return
     }
-    val img = ctx.image(name)
+    val img = ctx.image(item, rect)
     val block = p.block(item.blockId)
     val seamCuts = if (block != null && block.span > 1 && block.seamGap) {
         (1 until block.span).map { (block.start + it) * SLIDE_W }.filter { it > rect.left && it < rect.right }

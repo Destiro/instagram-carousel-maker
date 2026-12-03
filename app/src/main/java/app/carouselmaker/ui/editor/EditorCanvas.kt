@@ -301,8 +301,9 @@ fun EditorCanvas(
         val sc = vm.scale
         val ctx = RenderCtx(
             p, AppGraph.images,
-            maxDim = if (sc * density > 0.9f) 2200 else 1400,
+            maxDim = 2048,
             editing = true,
+            pxPerUnit = sc,
             extras = AppGraph.extras,
         )
         withTransform({

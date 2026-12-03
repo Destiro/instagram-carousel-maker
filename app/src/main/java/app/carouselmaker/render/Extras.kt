@@ -26,7 +26,7 @@ class AppExtras(val stickers: StickerBitmaps) : RenderExtras {
         val img: ImageBitmap? = if (item.stickerId != null) {
             val px = if (ctx.blocking) 640 else 400
             if (ctx.blocking) stickers.getBlocking(item.stickerId, ctx.project.look, px) else stickers.get(item.stickerId, ctx.project.look, px)
-        } else item.media?.let { ctx.image(it) }
+        } else ctx.image(item, rect)
         if (img == null) return
         val dstO = IntOffset(rect.left.roundToInt(), rect.top.roundToInt())
         val dstS = IntSize(max(1, rect.width.roundToInt()), max(1, rect.height.roundToInt()))
